@@ -47,6 +47,9 @@ Reply with ONLY the command(s). No explanation, no markdown fences."
 
   local result
   result="$(cd "$ZCC_TMPDIR" && "$ZCC_CLAUDE_CMD" -p "$prompt")"
+  # Strip markdown code fences if present
+  result="${result#\`\`\`*$'\n'}"
+  result="${result%$'\n'\`\`\`}"
   print -z "$result"
 }
 
