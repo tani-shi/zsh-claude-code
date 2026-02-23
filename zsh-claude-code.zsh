@@ -27,6 +27,7 @@ _zcc_spinner() {
 }
 
 _zcc_run_claude() {
+  setopt local_options no_monitor
   _zcc_spinner &
   local spinner_pid=$!
   local result
