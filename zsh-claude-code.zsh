@@ -15,6 +15,28 @@ if (( ! ${precmd_functions[(Ie)_zcc_save_exit_status]} )); then
   precmd_functions=(_zcc_save_exit_status $precmd_functions)
 fi
 
+# --- Helper: spinner ---------------------------------------------------------
+_zcc_spinner() {
+  local chars="⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+  while :; do
+    for (( i = 0; i < ${#chars}; i++ )); do
+      printf "\r%s" "${chars[$((i+1))]}" >&2
+      sleep 0.1
+    done
+  done
+}
+
+_zcc_run_claude() {
+  _zcc_spinner &
+  local spinner_pid=$!
+  local result
+  result="$(cd "$ZCC_TMPDIR" && "$ZCC_CLAUDE_CMD" -p "$1")"
+  kill "$spinner_pid" 2>/dev/null
+  wait "$spinner_pid" 2>/dev/null
+  printf "\r \r" >&2
+  echo "$result"
+}
+
 # --- Helper: require claude command ------------------------------------------
 _zcc_require_claude() {
   if ! command -v "$ZCC_CLAUDE_CMD" &>/dev/null; then
@@ -31,7 +53,7 @@ ask() {
   fi
   _zcc_require_claude || return 1
 
-  (cd "$ZCC_TMPDIR" && "$ZCC_CLAUDE_CMD" -p "$*")
+  _zcc_run_claude "$*"
 }
 
 # --- how: suggest a shell command --------------------------------------------
@@ -46,7 +68,7 @@ how() {
 Reply with ONLY the command(s). No explanation, no markdown fences."
 
   local result
-  result="$(cd "$ZCC_TMPDIR" && "$ZCC_CLAUDE_CMD" -p "$prompt")"
+  result="$(_zcc_run_claude "$prompt")"
   # Strip markdown code fences if present
   result="${result#\`\`\`*$'\n'}"
   result="${result%$'\n'\`\`\`}"
@@ -80,5 +102,5 @@ wtf() {
 \$ $last_cmd
 Explain why it failed and suggest a corrected command."
 
-  (cd "$ZCC_TMPDIR" && "$ZCC_CLAUDE_CMD" -p "$prompt")
+  _zcc_run_claude "$prompt"
 }
